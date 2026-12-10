@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雙手拍擊消滅病毒小遊戲（含藥事衛教問答）</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --card-bg: rgba(30, 41, 59, 0.85);
+      --border-light: rgba(148, 163, 184, 0.28);
+      --primary: #38bdf8;
+      --success: #22c55e;
+      --warning: #facc15;
+      --danger: #f43f5e;
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 頂部狀態列 */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: rgba(15, 23, 42, 0.92);
+      border-bottom: 2px solid var(--border-light);
+      z-index: 20;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: var(--card-bg);
+      border: 2px solid var(--border-light);
+      border-radius: 16px;
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .stat-label {
+      font-size: 1.35rem;
+      color: var(--text-sub);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--warning);
+      letter-spacing: 1px;
+    }
+
+    #scoreDisplay {
+      color: var(--success);
+    }
+
+    #agilityDisplay {
+      color: var(--primary);
+      font-size: 1.65rem;
+    }
+
+    /* 主遊戲畫布區 */
+    #gameContainer {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #020617;
+      overflow: hidden;
+    }
+
+    video {
+      display: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 覆蓋層面板 (開始 / 衛教問答 / 結算) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.84);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      z-index: 30;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .panel {
+      background: rgba(30, 41, 59, 0.94);
+      border: 3px solid rgba(56, 189, 248, 0.45);
+      border-radius: 28px;
+      padding: 32px 36px;
+      max-width: 820px;
+      width: 95%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    h1 {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 14px;
+      line-height: 1.3;
+    }
+
+    .subtitle {
+      font-size: 1.45rem;
+      color: var(--text-sub);
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .rules-list {
+      text-align: left;
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 18px;
+      padding: 18px 24px;
+      margin-bottom: 26px;
+      font-size: 1.35rem;
+      line-height: 1.75;
+      color: #e2e8f0;
+      border: 1px solid var(--border-light);
+    }
+
+    .rules-list li {
+      margin-bottom: 8px;
+      list-style-position: inside;
+    }
+
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 1.65rem;
+      font-weight: 800;
+      padding: 18px 32px;
+      border: none;
+      border-radius: 18px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      color: #0f172a;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-3px);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-trial {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+    }
+
+    .btn-3min {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #ffffff;
+    }
+
+    .btn-5min {
+      background: linear-gradient(135deg, #4ade80, #16a34a);
+      color: #052e16;
+    }
+
+    .btn-sim {
+      margin-top: 16px;
+      font-size: 1.25rem;
+      padding: 12px 24px;
+      background: rgba(148, 163, 184, 0.25);
+      color: #f8fafc;
+      border: 2px solid rgba(148, 163, 184, 0.5);
+    }
+
+    #cameraStatus {
+      margin-top: 14px;
+      font-size: 1.25rem;
+      color: var(--warning);
+      font-weight: 700;
+    }
+
+    /* 衛教問答浮動頂部題目卡（不遮擋雙手舉手畫面） */
+    #quizBanner {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 92%;
+      max-width: 960px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 4px solid #38bdf8;
+      border-radius: 24px;
+      padding: 20px 28px;
+      z-index: 25;
+      text-align: center;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
+    }
+
+    .quiz-tag {
+      display: inline-block;
+      background: #0284c7;
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 800;
+      padding: 4px 16px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    #quizQuestionText {
+      font-size: 2.15rem;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+
+    #quizSubPrompt {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #facc15;
+    }
+
+    #quizFeedbackBox {
+      margin-top: 12px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      font-size: 1.55rem;
+      font-weight: 800;
+    }
+
+    .feedback-correct {
+      background: rgba(34, 197, 94, 0.25);
+      border: 2px solid #22c55e;
+      color: #86efac;
+    }
+
+    .feedback-wrong {
+      background: rgba(244, 63, 94, 0.25);
+      border: 2px solid #f43f5e;
+      color: #fda4af;
+    }
+
+    /* 結算畫面數據網格 */
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin: 22px 0;
+    }
+
+    .result-item {
+      background: rgba(15, 23, 42, 0.75);
+      border: 2px solid var(--border-light);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .result-item .r-label {
+      font-size: 1.3rem;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .result-item .r-val {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .grade-badge {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(34, 197, 94, 0.25));
+      border: 3px solid #22c55e;
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+
+    .grade-title {
+      font-size: 2.1rem;
+      font-weight: 900;
+      color: #4ade80;
+      margin-bottom: 8px;
+    }
+
+    .grade-desc {
+      font-size: 1.4rem;
+      color: #f8fafc;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部高齡友善狀態欄 -->
+  <header>
+    <div class="stat-box">
+      <span class="stat-label">⏱️ 剩餘時間</span>
+      <span class="stat-value" id="timeDisplay">00:00</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">🏆 目前積分</span>
+      <span class="stat-value" id="scoreDisplay">0</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">💪 活動靈活度</span>
+      <span class="stat-value" id="agilityDisplay">準備開始</span>
+    </div>
+  </header>
+
+  <!-- 主畫布與互動層 -->
+  <div id="gameContainer">
+    <video id="webcam" autoplay playsinline></video>
+    <canvas id="outputCanvas"></canvas>
+
+    <!-- 藥事衛教是非題橫幅 -->
+    <div id="quizBanner" class="hidden">
+      <div class="quiz-tag" id="quizTimerTag">💊 用藥安全小問答（剩餘 20 秒）</div>
+      <div id="quizQuestionText">題目載入中...</div>
+      <div id="quizSubPrompt">請舉起【右手 ⭕ 正確】或【左手 ❌ 錯誤】維持 1 秒作答！</div>
+      <div id="quizFeedbackBox" class="hidden"></div>
+    </div>
+
+    <!-- 開始畫面 -->
+    <div id="startOverlay" class="overlay">
+      <div class="panel">
+        <h1>🦠 雙手拍擊消滅病毒大作戰</h1>
+        <p class="subtitle">活動雙手肩關節、訓練反應力，還能邊玩邊學用藥安全！</p>
+        <ul class="rules-list">
+          <li><strong>1. 雙手拍擊病毒：</strong>雙手對準畫面中的病毒圓圈合掌拍擊（+10 分）。</li>
+          <li><strong>2. 用藥安全是非題：</strong>遊戲途中出現題目並語音朗讀，<strong>舉左手 ❌</strong> 或 <strong>舉右手 ⭕</strong> 維持 1 秒即可作答（+20 分）。</li>
+          <li><strong>3. 最後 10 秒巨大細菌：</strong>最後 10 秒出現巨大細菌，快速雙手拍擊滿 <strong>10 次</strong> 獲得 100 分大獎勵！</li>
+        </ul>
+        <div class="btn-group">
+          <button class="btn-trial" id="btn40s" disabled>⚡ 40 秒體驗模式</button>
+          <button class="btn-3min" id="btn3m" disabled>🕒 3 分鐘挑戰</button>
+          <button class="btn-5min" id="btn5m" disabled>🕔 5 分鐘挑戰</button>
+        </div>
+        <div>
+          <button class="btn-sim hidden" id="btnSimMode">🖱️ 無攝影機？點此啟用滑鼠/觸控模擬體驗</button>
+        </div>
+        <div id="cameraStatus">⏳ 正在載入 AI 姿態偵測模型與開啟前鏡頭，請稍候...</div>
+      </div>
+    </div>
+
+    <!-- 結算畫面 -->
+    <div id="endOverlay" class="overlay hidden">
+      <div class="panel">
+        <h1>🎉 挑戰完成！太棒了！</h1>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="r-label">🏆 總獲得積分</div>
+            <div class="r-val" id="finalScore" style="color: #4ade80;">0 分</div>
+          </div>
+          <div class="result-item">
+            <div class="r-label">🦠 消滅小病毒</div>
+            <div class="r-val" id="finalViruses">0 隻</div>
+          </div>
+          <div class="result-item">
+            <div class="r-label">👏 巨大細菌拍手</div>
+            <div class="r-val" id="finalClaps">0 次</div>
+          </div>
+          <div class="result-item">
+            <div class="r-label">💊 衛教答對題數</div>
+            <div class="r-val" id="finalQuizCorrect">0 題</div>
+          </div>
+        </div>
+        <div class="grade-badge">
+          <div class="grade-title" id="finalGradeTitle">S 級：活動力極佳！</div>
+          <div class="grade-desc" id="finalGradeDesc">您的雙手協調與反應速度非常敏捷，請繼續保持每天運動的好習慣！</div>
+        </div>
+        <div class="btn-group">
+          <button class="btn-3min" id="btnRestart">🔄 再玩一次</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 引入 Google MediaPipe Tasks Vision -->
+  <script type="module">
+    import {
+      PoseLandmarker,
+      FilesetResolver
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+    // DOM 元素
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("outputCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const timeDisplay = document.getElementById("timeDisplay");
+    const scoreDisplay = document.getElementById("scoreDisplay");
+    const agilityDisplay = document.getElementById("agilityDisplay");
+
+    const startOverlay = document.getElementById("startOverlay");
+    const endOverlay = document.getElementById("endOverlay");
+    const cameraStatus = document.getElementById("cameraStatus");
+
+    const btn40s = document.getElementById("btn40s");
+    const btn3m = document.getElementById("btn3m");
+    const btn5m = document.getElementById("btn5m");
+    const btnSimMode = document.getElementById("btnSimMode");
+    const btnRestart = document.getElementById("btnRestart");
+
+    const quizBanner = document.getElementById("quizBanner");
+    const quizTimerTag = document.getElementById("quizTimerTag");
+    const quizQuestionText = document.getElementById("quizQuestionText");
+    const quizSubPrompt = document.getElementById("quizSubPrompt");
+    const quizFeedbackBox = document.getElementById("quizFeedbackBox");
+
+    // COCO 17 關節點對應 MediaPipe 33 關節點索引
+    // 0:鼻子, 1:左眼, 2:右眼, 3:左耳, 4:右耳, 5:左肩, 6:右肩, 7:左肘, 8:右肘, 9:左腕, 10:右腕, 11:左髖, 12:右髖, 13:左膝, 14:右膝, 15:左踝, 16:右踝
+    const COCO_TO_MP = [0, 2, 5, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+
+    // COCO 17 骨架連線對
+    const COCO_CONNECTIONS = [
+      [0, 1], [0, 2], [1, 3], [2, 4],
+      [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
+      [5, 11], [6, 12], [11, 12],
+      [11, 13], [13, 15], [12, 14], [14, 16]
+    ];
+
+    // 高齡用藥安全衛教題庫
+    const PHARMACY_QUIZ_BANK = [
+      {
+        q: "血壓藥或血糖藥只要覺得今天身體很舒服，就可以自己停藥不吃。",
+        ans: false,
+        exp: "錯誤！慢性病藥物需按時服用，自行停藥可能導致血壓或血糖突然飆高。"
+      },
+      {
+        q: "吃藥的時候，配溫開水是最安全、最不容易影響藥效的方式。",
+        ans: true,
+        exp: "正確！茶、咖啡、牛奶或果汁都可能影響藥物吸收，配溫開水最好。"
+      },
+      {
+        q: "如果早上忘記吃藥，中午想起來時應該一次吃兩倍的藥量補回來。",
+        ans: false,
+        exp: "錯誤！忘記吃藥不可一次吃兩倍，若已接近下次服藥時間，跳過該次即可。"
+      },
+      {
+        q: "服用降血脂藥或某些降血壓藥期間，應該避免吃葡萄柚或喝葡萄柚汁。",
+        ans: true,
+        exp: "正確！葡萄柚會抑制肝臟代謝酵素，導致體內藥物濃度過高產生副作用。"
+      },
+      {
+        q: "領藥時要仔細核對藥袋上的姓名、藥品名稱與每日服用次數。",
+        ans: true,
+        exp: "正確！落實看清楚藥袋標示，才能確保用藥安全無誤。"
+      },
+      {
+        q: "把沒吃完的處方藥分給症狀差不多的鄰居或親友吃，是一種愛心表現。",
+        ans: false,
+        exp: "錯誤！每個人的體質與肝腎功能不同，處方藥絕對不可轉送他人服用。"
+      },
+      {
+        q: "藥品應該存放在陰涼乾燥處，避免放在陽光直射或潮濕的浴室裡。",
+        ans: true,
+        exp: "正確！高溫與潮濕容易讓藥品受潮變質，影響治療效果。"
+      },
+      {
+        q: "眼藥水開封後只要沒有用完，放進冰箱就可以保存兩年以上繼續點。",
+        ans: false,
+        exp: "錯誤！眼藥水開封後超過一個月就容易滋生細菌，沒用完也應該丟棄。"
+      }
+    ];
+
+    // 系統與遊戲狀態
+    let poseLandmarker = null;
+    let isCameraReady = false;
+    let isSimMode = false;
+    let simPointer = { x: 0.5, y: 0.5, active: false, clapping: false };
+
+    let gameState = "IDLE"; // IDLE, PLAYING, QUIZ, BOSS, ENDED
+    let totalDuration = 40;
+    let remainingTime = 0;
+    let elapsedPlayTime = 0; // 用於 3/5 分鐘模式計算每 40 秒觸發問答
+    let lastFrameTime = 0;
+
+    let score = 0;
+    let virusesDefeated = 0;
+    let bossClaps = 0;
+    let quizCorrectCount = 0;
+    let hasTriggeredTrialQuiz = false;
+
+    // 拍手狀態防重複觸發鎖
+    let handsApart = true;
+
+    // 小病毒陣列 & 粒子特效陣列
+    let viruses = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    // 問答狀態變數
+    let quizRemainingTime = 0;
+    let currentQuiz = null;
+    let usedQuizIndices = [];
+    let quizAnswered = false;
+    let holdSide = null; // "RIGHT" (圈) | "LEFT" (叉) | null
+    let holdDuration = 0; // 累積舉手秒數 (需滿 1.0 秒)
+
+    // 巨大細菌目標拍手次數
+    const BOSS_TARGET_CLAPS = 10;
+
+    // 語音播報工具
+    function speakText(text, rate = 1.05) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-TW";
+      utter.rate = rate;
+      utter.pitch = 1.05;
+      window.speechSynthesis.speak(utter);
+    }
+
+    // 簡易 Web Audio 音效
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, type = "sine", duration = 0.15) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // 初始化 MediaPipe PoseLandmarker
+    async function initPoseDetector() {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath:
+              "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO",
+          numPoses: 1
+        });
+        await startWebcam();
+      } catch (err) {
+        console.error("MediaPipe 初始化失敗:", err);
+        cameraStatus.textContent = "⚠️ 無法載入鏡頭或模型，您可使用下方模擬模式體驗！";
+        btnSimMode.classList.remove("hidden");
+      }
+    }
+
+    async function startWebcam() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 1280, height: 720, facingMode: "user" },
+          audio: false
+        });
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+          video.play();
+          isCameraReady = true;
+          cameraStatus.textContent = "✅ 前鏡頭與 AI 骨架偵測已就緒！請選擇時間開始遊戲";
+          cameraStatus.style.color = "#4ade80";
+          enableStartButtons();
+          requestAnimationFrame(renderLoop);
+        };
+      } catch (err) {
+        console.warn("鏡頭開啟失敗:", err);
+        cameraStatus.textContent = "⚠️ 未偵測到攝影機或權限未開啟，可點選下方模擬體驗按鈕。";
+        btnSimMode.classList.remove("hidden");
+      }
+    }
+
+    function enableStartButtons() {
+      btn40s.disabled = false;
+      btn3m.disabled = false;
+      btn5m.disabled = false;
+    }
+
+    // 啟用無鏡頭滑鼠/觸控模擬模式
+    btnSimMode.addEventListener("click", () => {
+      isSimMode = true;
+      cameraStatus.textContent = "🖱️ 已啟用滑鼠/觸控模擬模式（移動游標並點擊即代表雙手拍擊）";
+      cameraStatus.style.color = "#38bdf8";
+      enableStartButtons();
+      requestAnimationFrame(renderLoop);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isSimMode) return;
+      const rect = canvas.getBoundingClientRect();
+      simPointer.x = (e.clientX - rect.left) / rect.width;
+      simPointer.y = (e.clientY - rect.top) / rect.height;
+      simPointer.active = true;
+    });
+
+    canvas.addEventListener("pointerdown", () => {
+      if (!isSimMode) return;
+      simPointer.clapping = true;
+      setTimeout(() => { simPointer.clapping = false; }, 180);
+    });
+
+    // 開始遊戲設定
+    function startGame(seconds) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      totalDuration = seconds;
+      remainingTime = seconds;
+      elapsedPlayTime = 0;
+      score = 0;
+      virusesDefeated = 0;
+      bossClaps = 0;
+      quizCorrectCount = 0;
+      hasTriggeredTrialQuiz = false;
+      usedQuizIndices = [];
+      viruses = [];
+      particles = [];
+      floatingTexts = [];
+      handsApart = true;
+
+      gameState = "PLAYING";
+      startOverlay.classList.add("hidden");
+      endOverlay.classList.add("hidden");
+      quizBanner.classList.add("hidden");
+
+      updateHUD();
+      spawnVirusesIfNeeded();
+      speakText("遊戲開始！請雙手拍擊消滅病毒！");
+      lastFrameTime = performance.now();
+    }
+
+    btn40s.addEventListener("click", () => startGame(40));
+    btn3m.addEventListener("click", () => startGame(180));
+    btn5m.addEventListener("click", () => startGame(300));
+    btnRestart.addEventListener("click", () => {
+      endOverlay.classList.add("hidden");
+      startOverlay.classList.remove("hidden");
+    });
+
+    // 產生隨機小病毒（上半身範圍）
+    function spawnVirusesIfNeeded() {
+      if (gameState !== "PLAYING") return;
+      while (viruses.length < 3) {
+        // 避開正中央太近的位置，分散在上半身左右與中上方
+        const nx = 0.16 + Math.random() * 0.68;
+        const ny = 0.18 + Math.random() * 0.44;
+        const tooClose = viruses.some(v => Math.hypot(v.nx - nx, v.ny - ny) < 0.22);
+        if (!tooClose) {
+          viruses.push({
+            nx,
+            ny,
+            radius: 68, // 大半徑方便長輩對準
+            pulse: Math.random() * Math.PI * 2
+          });
+        }
+      }
+    }
+
+    // 觸發衛教問答關卡
+    function triggerQuizPhase() {
+      gameState = "QUIZ";
+      viruses = [];
+      quizAnswered = false;
+      holdSide = null;
+      holdDuration = 0;
+
+      // 體驗模式(40秒)給10秒作答；3/5分鐘模式給20秒作答
+      quizRemainingTime = totalDuration === 40 ? 10 : 20;
+
+      // 抽取不重複題目
+      if (usedQuizIndices.length >= PHARMACY_QUIZ_BANK.length) {
+        usedQuizIndices = [];
+      }
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * PHARMACY_QUIZ_BANK.length);
+      } while (usedQuizIndices.includes(idx));
+      usedQuizIndices.push(idx);
+      currentQuiz = PHARMACY_QUIZ_BANK[idx];
+
+      quizQuestionText.textContent = currentQuiz.q;
+      quizSubPrompt.textContent = "請舉起【右手 ⭕ 正確】或【左手 ❌ 錯誤】維持 1 秒作答！";
+      quizFeedbackBox.classList.add("hidden");
+      quizBanner.classList.remove("hidden");
+
+      // 語音朗讀題目（語速稍快確保 3/5 分鐘模式唸完後至少保留 5 秒以上作答時間）
+      speakText("用藥安全小問答：" + currentQuiz.q + "。正確請舉右手，錯誤請舉左手。", 1.15);
+    }
+
+    // 處理衛教問答作答結果
+    function resolveQuizAnswer(userChoice) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const isCorrect = userChoice === currentQuiz.ans;
+      quizFeedbackBox.classList.remove("hidden", "feedback-correct", "feedback-wrong");
+
+      if (isCorrect) {
+        score += 20;
+        quizCorrectCount += 1;
+        quizFeedbackBox.classList.add("feedback-correct");
+        quizFeedbackBox.textContent = "🎉 答對了 (+20分)！" + currentQuiz.exp;
+        playTone(880, "triangle", 0.25);
+        speakText("答對了！加二十分。" + currentQuiz.exp, 1.1);
+      } else {
+        quizFeedbackBox.classList.add("feedback-wrong");
+        quizFeedbackBox.textContent = "💡 再留意一下喔！" + currentQuiz.exp;
+        playTone(300, "sawtooth", 0.25);
+        speakText("沒關係，聽一下正確觀念。" + currentQuiz.exp, 1.1);
+      }
+
+      updateHUD();
+
+      // 顯示解析 2.5 秒後恢復遊戲
+      setTimeout(() => {
+        if (gameState === "QUIZ") {
+          quizBanner.classList.add("hidden");
+          if (remainingTime <= 10 && remainingTime > 0) {
+            enterBossPhase();
+          } else if (remainingTime > 10) {
+            gameState = "PLAYING";
+            spawnVirusesIfNeeded();
+          }
+        }
+      }, 2800);
+    }
+
+    // 進入最後 10 秒巨大細菌關卡
+    function enterBossPhase() {
+      if (gameState === "BOSS") return;
+      gameState = "BOSS";
+      viruses = [];
+      quizBanner.classList.add("hidden");
+      handsApart = true;
+      speakText("最後十秒，巨大細菌出現，請快速拍手十次！", 1.1);
+      playTone(520, "square", 0.3);
+    }
+
+    // 結束遊戲與結算
+    function endGame() {
+      gameState = "ENDED";
+      quizBanner.classList.add("hidden");
+
+      // 若巨大細菌未拍滿 10 次，依實際拍手次數（每次 6 分）結算
+      if (bossClaps < BOSS_TARGET_CLAPS && bossClaps > 0) {
+        score += bossClaps * 6;
+      }
+      updateHUD();
+
+      document.getElementById("finalScore").textContent = `${score} 分`;
+      document.getElementById("finalViruses").textContent = `${virusesDefeated} 隻`;
+      document.getElementById("finalClaps").textContent = `${bossClaps} / ${BOSS_TARGET_CLAPS} 次`;
+      document.getElementById("finalQuizCorrect").textContent = `${quizCorrectCount} 題`;
+
+      // 依據遊玩時長換算靈活度等級
+      const expectedBaseline = totalDuration === 40 ? 150 : totalDuration === 180 ? 320 : 500;
+      const ratio = score / expectedBaseline;
+
+      let gradeTitle = "";
+      let gradeDesc = "";
+      if (ratio >= 0.85) {
+        gradeTitle = "🌟 S 級：活動力極佳！";
+        gradeDesc = "您的雙手反應敏捷、肌耐力與協調性都處於最佳狀態，請繼續保持每天運動！";
+      } else if (ratio >= 0.55) {
+        gradeTitle = "👏 A 級：靈活度良好！";
+        gradeDesc = "您的上肢活動相當穩健，配合衛教知識一起動一動，健康更加分！";
+      } else {
+        gradeTitle = "💪 B 級：表現很棒，請繼續保持！";
+        gradeDesc = "每天花幾分鐘舉舉手、拍拍掌，能有效促進血液循環與關節靈活喔！";
+      }
+
+      document.getElementById("finalGradeTitle").textContent = gradeTitle;
+      document.getElementById("finalGradeDesc").textContent = gradeDesc;
+
+      endOverlay.classList.remove("hidden");
+      speakText(`時間到！您的總積分是 ${score} 分，獲得 ${gradeTitle}。${gradeDesc}`, 1.05);
+    }
+
+    // 更新上方狀態列
+    function updateHUD() {
+      const mins = Math.floor(Math.max(0, remainingTime) / 60);
+      const secs = Math.ceil(Math.max(0, remainingTime) % 60) % 60;
+      const displayMins = Math.ceil(Math.max(0, remainingTime)) === 60 ? mins + 1 : mins;
+      timeDisplay.textContent = `${String(displayMins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      scoreDisplay.textContent = score;
+
+      if (gameState === "IDLE") {
+        agilityDisplay.textContent = "準備開始";
+      } else if (score >= 220) {
+        agilityDisplay.textContent = "🔥 活力滿點";
+      } else if (score >= 100) {
+        agilityDisplay.textContent = "⚡ 反應敏捷";
+      } else {
+        agilityDisplay.textContent = "👍 穩健暖身中";
+      }
+    }
+
+    // 產生粒子爆發特效
+    function createExplosion(x, y, color = "#4ade80") {
+      for (let i = 0; i < 20; i++) {
+        const angle = (Math.PI * 2 * i) / 20;
+        const speed = 3 + Math.random() * 6;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1.0,
+          color
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = "#facc15") {
+      floatingTexts.push({ x, y, text, color, life: 1.0 });
+    }
+
+    // 主渲染與偵測迴圈
+    function renderLoop(now) {
+      const dt = Math.min(0.1, (now - lastFrameTime) / 1000 || 0.016);
+      lastFrameTime = now;
+
+      // 調整 Canvas 解析度符合視窗
+      if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+      }
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. 繪製鏡像前鏡頭背景
+      if (isCameraReady && video.readyState >= 2) {
+        ctx.save();
+        ctx.translate(W, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, W, H);
+        ctx.restore();
+        // 微微暗化背景讓長輩更容易看清病毒與 UI
+        ctx.fillStyle = "rgba(2, 6, 23, 0.28)";
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        // 模擬模式深色漸層背景
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "#0f172a");
+        grad.addColorStop(1, "#1e293b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // 2. 取得 COCO 17 關節點（鏡像轉換後）
+      let cocoKeypoints = null;
+
+      if (isCameraReady && poseLandmarker && video.readyState >= 2) {
+        const results = poseLandmarker.detectForVideo(video, now);
+        if (results.landmarks && results.landmarks.length > 0) {
+          const rawLm = results.landmarks[0];
+          cocoKeypoints = COCO_TO_MP.map((mpIdx) => {
+            const pt = rawLm[mpIdx];
+            return {
+              // 畫面已左右鏡像，x 需反轉為 1 - pt.x
+              x: (1 - pt.x) * W,
+              y: pt.y * H,
+              nx: 1 - pt.x,
+              ny: pt.y,
+              score: pt.visibility ?? 0
+            };
+          });
+        }
+      } else if (isSimMode && simPointer.active) {
+        // 模擬模式建構虛擬上半身關節點
+        const px = simPointer.x * W;
+        const py = simPointer.y * H;
+        const gap = simPointer.clapping ? 10 : 120;
+        cocoKeypoints = new Array(17).fill(null).map((_, idx) => ({
+          x: W * 0.5,
+          y: H * 0.75,
+          nx: 0.5,
+          ny: 0.75,
+          score: 0.2
+        }));
+        // 左肩(5), 右肩(6), 左腕(9), 右腕(10)
+        cocoKeypoints[5] = { x: W * 0.62, y: H * 0.65, nx: 0.62, ny: 0.65, score: 0.95 };
+        cocoKeypoints[6] = { x: W * 0.38, y: H * 0.65, nx: 0.38, ny: 0.65, score: 0.95 };
+        cocoKeypoints[9] = { x: px + gap * 0.5, y: py, nx: (px + gap * 0.5) / W, ny: py / H, score: 0.95 };
+        cocoKeypoints[10] = { x: px - gap * 0.5, y: py, nx: (px - gap * 0.5) / W, ny: py / H, score: 0.95 };
+      }
+
+      // 3. 繪製 COCO 17 骨架連線與關節點（信心值 < 0.5 灰色，>= 0.5 綠色）
+      if (cocoKeypoints) {
+        ctx.lineWidth = 5;
+        for (const [i, j] of COCO_CONNECTIONS) {
+          const p1 = cocoKeypoints[i];
+          const p2 = cocoKeypoints[j];
+          if (p1 && p2 && p1.score > 0.2 && p2.score > 0.2) {
+            ctx.strokeStyle =
+              p1.score >= 0.5 && p2.score >= 0.5
+                ? "rgba(34, 197, 94, 0.85)"
+                : "rgba(148, 163, 184, 0.55)";
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+        }
+
+        for (let idx = 0; idx < cocoKeypoints.length; idx++) {
+          const pt = cocoKeypoints[idx];
+          if (!pt) continue;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, idx === 9 || idx === 10 ? 11 : 8, 0, Math.PI * 2);
+          ctx.fillStyle = pt.score >= 0.5 ? "#22c55e" : "#94a3b8";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+        }
+      }
+
+      // 4. 遊戲主時間軸與關卡切換邏輯
+      if (gameState === "PLAYING" || gameState === "QUIZ" || gameState === "BOSS") {
+        // 問答期間暫停主倒數或獨立計算問答倒數
+        if (gameState === "QUIZ") {
+          quizRemainingTime -= dt;
+          quizTimerTag.textContent = `💊 用藥安全小問答（剩餘 ${Math.max(0, Math.ceil(quizRemainingTime))} 秒）`;
+          if (quizRemainingTime <= 0 && !quizAnswered) {
+            resolveQuizAnswer(null); // 超時自動公布解答
+          }
+        } else {
+          remainingTime -= dt;
+          elapsedPlayTime += dt;
+
+          // 40 秒體驗模式：第 20 秒觸發衛教問答
+          if (totalDuration === 40 && remainingTime <= 20 && !hasTriggeredTrialQuiz && remainingTime > 10) {
+            hasTriggeredTrialQuiz = true;
+            triggerQuizPhase();
+          }
+
+          // 3 分鐘 / 5 分鐘模式：每 40 秒觸發一次衛教問答（若剩餘時間大於 25 秒）
+          if (totalDuration > 40 && elapsedPlayTime >= 40 && remainingTime > 25 && gameState === "PLAYING") {
+            elapsedPlayTime = 0;
+            triggerQuizPhase();
+          }
+
+          // 最後 10 秒切換巨大細菌關卡
+          if (remainingTime <= 10 && remainingTime > 0 && gameState === "PLAYING") {
+            enterBossPhase();
+          }
+
+          // 時間歸零結束遊戲
+          if (remainingTime <= 0) {
+            remainingTime = 0;
+            endGame();
+          }
+        }
+        updateHUD();
+      }
+
+      // 5. 各關卡互動判定與畫面繪製
+      // COCO 索引：5=左肩, 6=右肩, 9=左腕, 10=右腕
+      const leftShoulder = cocoKeypoints?.[5];
+      const rightShoulder = cocoKeypoints?.[6];
+      const leftWrist = cocoKeypoints?.[9];
+      const rightWrist = cocoKeypoints?.[10];
+
+      const hasValidArms =
+        leftShoulder && rightShoulder && leftWrist && rightWrist &&
+        leftShoulder.score >= 0.4 && rightShoulder.score >= 0.4 &&
+        leftWrist.score >= 0.4 && rightWrist.score >= 0.4;
+
+      // 【關卡 A】一般拍擊小病毒
+      if (gameState === "PLAYING") {
+        spawnVirusesIfNeeded();
+
+        // 繪製病毒目標圓圈
+        for (const v of viruses) {
+          v.pulse += dt * 4;
+          const vx = v.nx * W;
+          const vy = v.ny * H;
+          const pulseR = v.radius + Math.sin(v.pulse) * 6;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(vx, vy, pulseR, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(244, 63, 94, 0.25)";
+          ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = "#f43f5e";
+          ctx.stroke();
+
+          ctx.font = "74px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("🦠", vx, vy + 4);
+          ctx.restore();
+        }
+
+        // 雙手拍擊判定
+        if (hasValidArms) {
+          const shoulderDist = Math.hypot(leftShoulder.x - rightShoulder.x, leftShoulder.y - rightShoulder.y);
+          const wristDist = Math.hypot(leftWrist.x - rightWrist.x, leftWrist.y - rightWrist.y);
+          const midX = (leftWrist.x + rightWrist.x) / 2;
+          const midY = (leftWrist.y + rightWrist.y) / 2;
+
+          // 繪製雙手中心準心
+          ctx.beginPath();
+          ctx.arc(midX, midY, 16, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(250, 204, 21, 0.9)";
+          ctx.fill();
+
+          if (wristDist > shoulderDist * 0.65) {
+            handsApart = true;
+          }
+
+          if (handsApart && wristDist < shoulderDist * 0.5) {
+            // 檢查中心點是否落在任一病毒圓圈內
+            for (let i = viruses.length - 1; i >= 0; i--) {
+              const v = viruses[i];
+              const vx = v.nx * W;
+              const vy = v.ny * H;
+              if (Math.hypot(midX - vx, midY - vy) <= v.radius + 20) {
+                handsApart = false;
+                viruses.splice(i, 1);
+                score += 10;
+                virusesDefeated += 1;
+                createExplosion(vx, vy, "#4ade80");
+                addFloatingText(vx, vy - 30, "+10 消滅病毒！", "#4ade80");
+                playTone(740, "sine", 0.16);
+                speakText(Math.random() > 0.5 ? "消滅病毒" : "好棒", 1.2);
+                updateHUD();
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // 【關卡 B】藥事衛教是非題（左側巨大叉叉、右側巨大圈圈，舉手維持 1 秒作答）
+      if (gameState === "QUIZ") {
+        const leftZone = { x: W * 0.18, y: H * 0.58, r: 95 };
+        const rightZone = { x: W * 0.82, y: H * 0.58, r: 95 };
+
+        // 偵測長輩舉右手（畫面右側 ⭕）或舉左手（畫面左側 ❌）
+        let currentRaised = null;
+        if (!quizAnswered && hasValidArms) {
+          // 鏡像畫面中：使用者的右手在螢幕右側 (x > 0.5)，左手在螢幕左側 (x < 0.5)
+          const rightHandUp = rightWrist.y < rightShoulder.y - 25;
+          const leftHandUp = leftWrist.y < leftShoulder.y - 25;
+
+          if (isSimMode && simPointer.active) {
+            if (Math.hypot(simPointer.x * W - rightZone.x, simPointer.y * H - rightZone.y) < rightZone.r + 30) {
+              currentRaised = "RIGHT";
+            } else if (Math.hypot(simPointer.x * W - leftZone.x, simPointer.y * H - leftZone.y) < leftZone.r + 30) {
+              currentRaised = "LEFT";
+            }
+          } else {
+            if (rightHandUp && !leftHandUp) currentRaised = "RIGHT";
+            else if (leftHandUp && !rightHandUp) currentRaised = "LEFT";
+          }
+
+          if (currentRaised && currentRaised === holdSide) {
+            holdDuration += dt;
+            if (holdDuration >= 1.0) {
+              resolveQuizAnswer(currentRaised === "RIGHT");
+            }
+          } else {
+            holdSide = currentRaised;
+            holdDuration = 0;
+          }
+        }
+
+        // 繪製左側 ❌ 按鈕與 1 秒蓄力進度環
+        drawQuizTarget(
+          leftZone.x,
+          leftZone.y,
+          leftZone.r,
+          "❌ 錯誤",
+          "舉左手",
+          "#f43f5e",
+          holdSide === "LEFT" ? Math.min(1, holdDuration / 1.0) : 0
+        );
+
+        // 繪製右側 ⭕ 按鈕與 1 秒蓄力進度環
+        drawQuizTarget(
+          rightZone.x,
+          rightZone.y,
+          rightZone.r,
+          "⭕ 正確",
+          "舉右手",
+          "#22c55e",
+          holdSide === "RIGHT" ? Math.min(1, holdDuration / 1.0) : 0
+        );
+      }
+
+      // 【關卡 C】最後 10 秒巨大細菌關卡（目標 10 次拍手）
+      if (gameState === "BOSS") {
+        const cx = W * 0.5;
+        const cy = H * 0.48;
+        const shake = Math.sin(now * 0.03) * 8;
+
+        // 繪製巨大細菌光環與 Emoji
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx + shake, cy, 145, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(225, 29, 72, 0.28)";
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = "#fb7185";
+        ctx.stroke();
+
+        ctx.font = "175px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🦠", cx + shake, cy + 8);
+
+        // 進度條背景
+        const barW = Math.min(540, W * 0.8);
+        const barH = 38;
+        const barX = cx - barW / 2;
+        const barY = cy + 175;
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.fillRect(barX, barY, barW, barH);
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(barX, barY, barW, barH);
+
+        const progress = Math.min(1, bossClaps / BOSS_TARGET_CLAPS);
+        ctx.fillStyle = "#22c55e";
+        ctx.fillRect(barX + 4, barY + 4, (barW - 8) * progress, barH - 8);
+
+        ctx.font = "900 32px 'Noto Sans TC', sans-serif";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(`快速拍手：${bossClaps} / ${BOSS_TARGET_CLAPS} 次`, cx, barY + barH + 42);
+        ctx.restore();
+
+        // 偵測不限位置快速開合拍手（先靠近 < 0.5 倍肩寬，再分開 > 0.7 倍肩寬）
+        if (hasValidArms && bossClaps < BOSS_TARGET_CLAPS) {
+          const shoulderDist = Math.hypot(leftShoulder.x - rightShoulder.x, leftShoulder.y - rightShoulder.y);
+          const wristDist = Math.hypot(leftWrist.x - rightWrist.x, leftWrist.y - rightWrist.y);
+
+          if (wristDist < shoulderDist * 0.5 && handsApart) {
+            handsApart = false;
+            bossClaps += 1;
+            createExplosion(cx, cy, "#facc15");
+            addFloatingText(cx, cy - 120, `拍手 ${bossClaps} 次！`, "#facc15");
+            playTone(600 + bossClaps * 35, "triangle", 0.12);
+
+            if (bossClaps >= BOSS_TARGET_CLAPS) {
+              score += 100;
+              updateHUD();
+              createExplosion(cx, cy, "#4ade80");
+              addFloatingText(cx, cy - 160, "🎉 消滅巨大細菌 +100分！", "#4ade80");
+              speakText("太厲害了！消滅巨大細菌，獲得一百分！", 1.15);
+            }
+          } else if (wristDist > shoulderDist * 0.7) {
+            handsApart = true;
+          }
+        }
+      }
+
+      // 6. 更新與繪製粒子特效與浮動加分文字
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= dt * 2.2;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= dt * 65;
+        ft.life -= dt * 1.2;
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = ft.life;
+        ctx.font = "900 36px 'Noto Sans TC', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // 繪製衛教問答左右巨大圈叉與 1 秒蓄力圓環
+    function drawQuizTarget(x, y, r, label, hint, color, progress) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fill();
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+
+      // 1 秒舉手蓄力進度環
+      if (progress > 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, r + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = "#facc15";
+        ctx.stroke();
+      }
+
+      ctx.font = "900 38px 'Noto Sans TC', sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x, y - 12);
+
+      ctx.font = "700 24px 'Noto Sans TC', sans-serif";
+      ctx.fillStyle = "#facc15";
+      ctx.fillText(hint, x, y + 32);
+      ctx.restore();
+    }
+
+    // 啟動模型載入
+    initPoseDetector();
+  </script>
+</body>
+</html>
